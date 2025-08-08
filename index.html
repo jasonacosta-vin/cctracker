@@ -42,8 +42,9 @@
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const years = Array.from({length: 20}, (_, i) => 2020 + i);
             const days = Array.from({length: 31}, (_, i) => i + 1);
+            const localStorageKey = 'creditCardTrackerData';
 
-            const cardData = [
+            let cardData = [
                 {
                     id: 'chase-sapphire-reserve',
                     name: 'Chase Sapphire Reserve',
@@ -326,6 +327,28 @@
                         { method: 'Direct Deposit', pointsRedeemed: 0, valueDescription: '1.0x value' },
                         { method: 'Check', pointsRedeemed: 0, valueDescription: '1.0x value' }
                     ]
+                },
+                {
+                    id: 'chase-freedom-flex',
+                    name: 'Chase Freedom Flex',
+                    bank: 'Chase',
+                    annualFee: 0,
+                    openDate: { month: 'Feb', day: 1, year: 2022 },
+                    benefits: [
+                        { description: '5% Rotating Categories', value: 75, frequency: 'quarterly', used: [false, false, false, false], options: ['Grocery Stores', 'Amazon.com', 'Wholesale Clubs', 'Gas Stations', 'Streaming Services', 'Drugstores'] },
+                        { description: 'Cell Phone Protection', value: 800, frequency: 'variable_annual', amountUsed: 0 }
+                    ],
+                    additionalBenefits: [
+                        '**Earning Multipliers:** 5% on rotating bonus categories (up to $1,500 quarterly), 5% on travel booked through Chase, 3% on dining and drugstores.',
+                        '**Purchase Protection:** Covers new purchases for 120 days against damage or theft, up to $500 per claim.',
+                        '**Extended Warranty:** Extends U.S. manufacturer\'s warranty by one additional year.'
+                    ],
+                    totalEarnings: { pointsEarned: 0, unit: 'cash back' },
+                    redemptionOptions: [
+                        { method: 'Booking Travel', pointsRedeemed: 0, valueDescription: '1.0x value' },
+                        { method: 'Cash Back / Statement Credit', pointsRedeemed: 0, valueDescription: '1.0x value' },
+                        { method: 'Pay Yourself Back', pointsRedeemed: 0, valueDescription: '1.0x-1.25x value' }
+                    ]
                 }
             ];
 
@@ -342,6 +365,15 @@
             const charts = {};
             const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
             
+            function saveData() {
+                localStorage.setItem(localStorageKey, JSON.stringify(cardData));
+            }
+
+            function loadData() {
+                const data = localStorage.getItem(localStorageKey);
+                return data ? JSON.parse(data) : cardData;
+            }
+
             function calculateOffset(card) {
                 return card.benefits.reduce((total, benefit) => {
                     if (benefit.frequency === 'annual' && benefit.used) {
@@ -378,10 +410,10 @@
                     cardGrid.appendChild(bankHeader);
 
                     const bankCards = groupedCardData[bankName];
-                    bankCards.forEach((card, cardIndex) => {
+                    bankCards.forEach((card) => {
                         const cardElement = document.createElement('div');
                         cardElement.className = 'bg-white rounded-xl shadow-lg p-6 flex flex-col hover:shadow-xl transition-shadow duration-300';
-                        cardElement.dataset.cardIndex = cardIndex;
+                        cardElement.dataset.cardId = card.id;
 
                         const benefitsHtml = card.benefits.map((benefit, benefitIndex) => {
                             if (benefit.frequency === 'annual') {
@@ -669,6 +701,8 @@
                 if (totalRedemptionsEl) {
                     totalRedemptionsEl.textContent = `${card.totalEarnings.unit === 'cash back' ? '$' : ''}${redemptions.toFixed(0)} ${card.totalEarnings.unit !== 'cash back' ? card.totalEarnings.unit : ''}`;
                 }
+                
+                saveData();
             }
 
             cardGrid.addEventListener('change', (e) => {
@@ -738,10 +772,11 @@
                     }
                 }
             });
-
+            cardData = loadData();
             renderCards();
         });
     </script>
 
 </body>
 </html>
+
